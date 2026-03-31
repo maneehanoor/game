@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Level Memory Game</title>
+
+<style>
+body {
+  font-family: Arial;
+  text-align: center;
+  background: linear-gradient(to right, #ff9a9e, #fad0c4);
+}
+
+h1 { color: #e91e63; }
+
+.info {
+  margin: 10px;
+  font-size: 18px;
+}
+
+/* GRID */
+.game {
+  display: grid;
+  gap: 10px;
+  justify-content: center;
+  margin-top: 20px;
+}
+
+/* CARD */
+.card {
+  width: 70px;
+  height: 70px;
+  perspective: 1000px;
+}
+
+.inner {
+  width: 100%;
+  height: 100%;
+  transition: 0.5s;
+  transform-style: preserve-3d;
+  position: relative;
+}
+
+.card.flipped .inner {
+  transform: rotateY(180deg);
+}
+
+.front, .back {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  border-radius: 10px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 26px;
+  backface-visibility: hidden;
+}
+
+.front {
+  background: white;
+  transform: rotateY(180deg);
+}
+
+.back {
+  background: #ff4081;
+}
+
+/* STAR */
+#stars {
+  font-size: 22px;
+  color: gold;
+}
+
+/* BUTTON */
+button {
+  padding: 10px 20px;
+  background: #e91e63;
+  color: white;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+</style>
+</head>
+<body>
+
+<h1>💖 Memory Game Levels</h1>
+
+<div class="info">
+  🎮 Level: <span id="level">1</span> |
+  💯 Score: <span id="score">0</span>
+</div>
+
+<div id="stars">⭐⭐⭐</div>
+
+<div class="game" id="game"></div>
+
+<p id="status"></p>
+<button onclick="startGame()">Restart 🔄</button>
+
+<script>
+
+// EMOJIS
+let emojis = [
+"🍎","🍌","🍇","🍉","🍒","🥝","🍍","🥑",
+"🍓","🍑","🥥","🥕","🌽","🍆","🥔","🥦",
+"🍔","🍟","🍕","🌭"
+];
+
+let level = 1;
+let score = 0;
+let moves = 0;
+
+let first=null, second=null, lock=false, matches=0;
+
+function startGame(){
+
+  first=null; second=null; lock=false;
+  matches=0; moves=0;
+
+  document.getElementById("level").innerText = level;
+  document.getElementById("score").innerText = score;
+  document.getElementById("status").innerText = "";
+  document.getElementById("stars").innerText = "⭐⭐⭐";
+
+  let totalCards = level * 6; // 6, 12, 18, ...
+  let pairs = totalCards / 2;
+
+  let selected = emojis.slice(0, pairs);
+  let cards = [...selected, ...selected];
+
+  cards.sort(()=>0.5 - Math.random());
+
+  let game = document.getElementById("game");
+  game.innerHTML = "";
+
+  // responsive grid
+  let cols = Math.ceil(Math.sqrt(totalCards));
+  game.style.gridTemplateColumns = `repeat(${cols}, 70px)`;
+
+  cards.forEach(val=>{
+    let card = document.createElement("div");
+    card.className = "card";
+
+    let inner = document.createElement("div");
+    inner.className = "inner";
+
+    let front = document.createElement("div");
+    front.className = "front";
+    front.innerText = val;
+
+    let back = document.createElement("div");
+    back.className = "back";
+
+    inner.appendChild(front);
+    inner.appendChild(back);
+    card.appendChild(inner);
+
+    card.onclick = function(){
+
+      if(lock || card.classList.contains("flipped")) return;
+
+      card.classList.add("flipped");
+
+      if(!first){
+        first = card;
+      } else {
+        second = card;
+        lock = true;
+        moves++;
+
+        let v1 = first.querySelector(".front").innerText;
+        let v2 = second.querySelector(".front").innerText;
+
+        if(v1 === v2){
+          matches++;
+          score += 10;
+          first=null; second=null; lock=false;
+
+          if(matches === pairs){
+            setTimeout(()=>{
+              document.getElementById("status").innerText="🎉 Level Complete!";
+              level++;
+              startGame();
+            },600);
+          }
+
+        } else {
+          setTimeout(()=>{
+            first.classList.remove("flipped");
+            second.classList.remove("flipped");
+            first=null; second=null; lock=false;
+          },700);
+        }
+
+        updateStars();
+        document.getElementById("score").innerText = score;
+      }
+    }
+
+    game.appendChild(card);
+  });
+}
+
+// ⭐ STAR RATING
+function updateStars(){
+  let stars = "⭐⭐⭐";
+
+  if(moves > 10) stars = "⭐⭐";
+  if(moves > 18) stars = "⭐";
+
+  document.getElementById("stars").innerText = stars;
+}
+
+startGame();
+
+</script>
+
+</body>
+</html>
